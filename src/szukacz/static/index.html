@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Szukacz zdjęć</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><circle cx='14' cy='14' r='6' fill='none' stroke='white' stroke-width='3'/><path d='M19 19l6 6' stroke='white' stroke-width='3' stroke-linecap='round'/></svg>">
+<style>
+:root { --bg:#f6f7f6; --card:#fff; --ink:#1b2321; --soft:#5d6a66; --line:#dbe1de; --accent:#0f766e; --on:#fff; --bad:#b42318; color-scheme:light }
+@media (prefers-color-scheme:dark) { :root { --bg:#121615; --card:#1c2220; --ink:#e7ecea; --soft:#9aa8a3; --line:#2e3734; --accent:#2dd4bf; --on:#06231f; --bad:#ff9c8f; color-scheme:dark } }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 "Segoe UI",system-ui,sans-serif }
+button,input { font:inherit; color:inherit }
+button { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:8px 14px; cursor:pointer }
+button:hover { border-color:var(--accent) }
+button.main { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600 }
+button:disabled { opacity:.55; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+header { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding:12px 20px }
+.bar { display:flex; gap:10px; max-width:1500px; margin:auto }
+#q { flex:1; min-width:0; padding:11px 16px; border:1px solid var(--line); border-radius:11px; background:var(--card); font-size:17px }
+main { max-width:1500px; margin:auto; padding:14px 20px 60px }
+#status { color:var(--soft); font-size:14px; min-height:21px; margin-bottom:10px }
+#work { color:var(--soft); font-size:14px; margin:0 0 12px }
+progress { width:180px; height:8px; accent-color:var(--accent); vertical-align:middle; margin-right:8px }
+.grid { display:flex; flex-wrap:wrap; gap:8px }
+.grid::after { content:""; flex-grow:1000 }
+.tile { position:relative; height:200px; padding:0; border:0; border-radius:8px; overflow:hidden; background:var(--line); flex-grow:1 }
+.tile img { width:100%; height:100%; object-fit:cover; display:block }
+.tile span { position:absolute; inset:auto 0 0 0; padding:18px 9px 6px; font-size:12.5px; text-align:left; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.75)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.tile .when { opacity:0; transition:opacity .12s }
+.tile:hover .when,.tile:focus-visible .when { opacity:1 }
+h2 { font-size:15px; font-weight:600; color:var(--soft); margin:26px 0 10px }
+.more { display:block; margin:22px auto }
+.box { max-width:640px; margin:50px auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:26px }
+.box h1 { font-size:22px; margin:0 0 6px }
+.box p { color:var(--soft); margin:0 0 16px }
+.examples { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px }
+.examples button { font-size:14px; padding:5px 12px; border-radius:20px }
+dialog { border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); padding:22px; width:min(640px,94vw) }
+dialog::backdrop { background:rgba(0,0,0,.5) }
+dialog h1 { font-size:19px; margin:0 0 14px }
+.source { display:flex; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line) }
+.source div { flex:1; min-width:0; overflow-wrap:anywhere }
+.source small,.hint { color:var(--soft); font-size:13.5px; display:block }
+.bad { color:var(--bad) !important }
+.row { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px }
+form label { display:block; margin-top:11px; font-size:14px }
+form input { width:100%; margin-top:3px; padding:8px 11px; border:1px solid var(--line); border-radius:8px; background:var(--bg) }
+#view { position:fixed; inset:0; z-index:5; background:#0c0f0e; color:#e7ecea; display:grid; grid-template-columns:1fr 330px; color-scheme:dark; --card:#1c2220; --line:#38423f; --soft:#9aa8a3; --accent:#2dd4bf }
+#stage { position:relative; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center }
+#stage img { max-width:100%; max-height:100vh; object-fit:contain }
+#stage button { position:absolute; top:50%; translate:0 -50%; font-size:22px; padding:12px 16px; background:rgba(0,0,0,.45); border-color:transparent; color:#fff }
+#prev { left:12px } #next { right:12px }
+aside { background:#151a18; padding:18px; overflow:auto }
+aside .top { display:flex; justify-content:space-between; gap:10px; align-items:start }
+aside h1 { font-size:16px; margin:4px 0 12px; overflow-wrap:anywhere }
+aside dl { margin:0 0 14px; font-size:14px } aside dt { color:var(--soft) } aside dd { margin:0 0 9px; overflow-wrap:anywhere }
+aside pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13.5px/1.45 inherit; font-family:inherit; background:#0c0f0e; padding:11px; border-radius:8px; max-height:38vh; overflow:auto; margin:6px 0 10px }
+aside a { color:var(--accent) }
+@media (max-width:800px) { #view { grid-template-columns:1fr; grid-template-rows:1fr auto } aside { max-height:42vh } .tile { height:130px } #stage img { max-height:58vh } header,main { padding-left:12px; padding-right:12px } }
+</style>
+</head>
+<body>
+<header><form class="bar" id="search">
+  <input id="q" type="search" placeholder="Co jest na zdjęciu? Np. pies na plaży w lipcu 2024" aria-label="Szukaj zdjęć" autocomplete="off" autofocus>
+  <button class="main">Szukaj</button><button type="button" id="library">Foldery</button>
+</form></header>
+<main>
+  <p id="work" role="status" hidden></p>
+  <div id="status" role="status"></div>
+  <div id="results"></div>
+</main>
+<dialog id="sources" aria-labelledby="st">
+  <h1 id="st">Foldery ze zdjęciami</h1>
+  <div id="list"></div>
+  <p id="serr" class="bad" role="alert" hidden></p>
+  <div class="row"><button class="main" id="pick">Dodaj folder…</button><button id="cloud">Dodaj Nextcloud…</button><button id="rescan">Sprawdź nowe zdjęcia</button></div>
+  <form id="nc" hidden>
+    <label>Adres serwera <input name="url" placeholder="https://serwer.tailxxxx.ts.net" required></label>
+    <label>Login <input name="user" autocomplete="off" required></label>
+    <label>Hasło aplikacji <input name="password" type="password" autocomplete="new-password" required></label>
+    <span class="hint">Utwórz je w Nextcloud: Ustawienia → Bezpieczeństwo. Nie wpisuj głównego hasła.</span>
+    <label>Folder na serwerze (puste = wszystko) <input name="folder" placeholder="Kopia telefonu"></label>
+    <div class="row"><button class="main">Połącz</button></div>
+  </form>
+  <p class="hint" style="margin-top:18px">Program tylko czyta zdjęcia. Opisy i miniatury zostają na tym komputerze.</p>
+  <div class="row"><button id="close">Gotowe</button><button id="quit">Wyłącz program</button></div>
+</dialog>
+<div id="view" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia" hidden>
+  <div id="stage"><img id="big" alt=""><button id="prev" aria-label="Poprzednie">‹</button><button id="next" aria-label="Następne">›</button></div>
+  <aside><div class="top"><h1 id="vname"></h1><button id="vclose" aria-label="Zamknij podgląd">✕</button></div>
+    <dl id="vinfo"></dl>
+    <div class="row"><button id="vshow">Pokaż w folderze</button><button id="vlike">Podobne zdjęcia</button></div>
+    <p id="verr" class="bad" role="alert" hidden></p>
+    <div id="vtext" hidden><h2>Tekst ze zdjęcia</h2><pre id="vocr"></pre><button id="vcopy">Kopiuj tekst</button></div>
+  </aside>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e };
+let photos = [], query = {}, nextOffset = 0, total = 0, seq = 0, at = -1, state = null, seenBefore = -1, returnTo = null;
+
+async function api(path, method = "GET", body) {
+  let r;
+  try { r = await fetch(path, method === "GET" ? {} : { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }) }
+  catch { throw new Error("Program nie odpowiada. Uruchom go ponownie.") }
+  const data = await r.json().catch(() => ({ error: "Błąd programu. Szczegóły są w pliku dane/log.txt." }));
+  if (!r.ok) throw new Error(data.error || "Błąd programu.");
+  return data;
+}
+const number = n => n.toLocaleString("pl-PL");
+const plural = (n, one, few, many) => n === 1 ? one : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? few : many;
+const pics = n => `${number(n)} ${plural(n, "zdjęcie", "zdjęcia", "zdjęć")}`;
+const day = iso => iso ? new Date(iso.length > 10 ? iso : iso + "T00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" }) : "";
+
+function tile(p, i) {
+  const ratio = Math.min(2.4, Math.max(.55, p.w / p.h || 1));
+  const b = el("button", { className: "tile", onclick: () => openAt(i) });
+  b.style.cssText = `flex-basis:${Math.round(ratio * 200)}px;max-width:${Math.round(ratio * 300)}px`;
+  b.append(el("img", { src: "/thumb/" + p.id, alt: p.name, loading: "lazy" }));
+  b.append(p.line ? el("span", { textContent: "„" + p.line + "”" }) : el("span", { className: "when", textContent: day(p.taken) }));
+  return b;
+}
+function draw() {
+  const box = $("results"); box.replaceChildren();
+  const sure = photos.map((p, i) => [p, i]).filter(([p]) => p.sure), rest = photos.map((p, i) => [p, i]).filter(([p]) => !p.sure);
+  if (sure.length) box.append(el("div", { className: "grid" }, ...sure.map(([p, i]) => tile(p, i))));
+  if (rest.length) box.append(el("h2", { textContent: sure.length ? "Mniej podobne do opisu" : "Nic nie pasuje wyraźnie. Najbliższe opisowi:" }), el("div", { className: "grid" }, ...rest.map(([p, i]) => tile(p, i))));
+  if (nextOffset < total) box.append(el("button", { className: "more", textContent: "Pokaż więcej", onclick: () => load(true) }));
+}
+async function load(more = false) {
+  const mine = ++seq;
+  const params = new URLSearchParams({ ...query, offset: more ? nextOffset : 0 });
+  try {
+    const r = await api("/api/search?" + params);
+    if (mine !== seq) return;
+    photos = more ? photos.concat(r.photos) : r.photos; nextOffset = r.next; total = r.total;
+    const when = r.date ? ` · data: ${r.date}` : "";
+    $("status").textContent = query.like ? "Zdjęcia podobne do wybranego" : r.text ? (total ? `Pasuje: ${pics(r.sure)}${when}` : `Brak zdjęć${when}`) : `${pics(total)}${when}`;
+    draw();
+    if (!total && state?.sources.length && !state.stage) $("results").replaceChildren(el("div", { className: "box" }, el("h1", { textContent: "Nic tu nie ma" }), el("p", { textContent: r.date ? "Nie masz zdjęć z tego okresu. Spróbuj bez daty." : "W wybranych folderach nie ma zdjęć." })));
+  } catch (e) { if (mine === seq) $("status").textContent = e.message }
+}
+function go(q) {
+  query = q; window.scrollTo(0, 0);
+  const hash = new URLSearchParams(q).toString();
+  if (location.hash.slice(1) !== hash) history.pushState(null, "", hash ? "#" + hash : location.pathname);
+  load();
+}
+function fromHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  query = h.get("like") ? { like: h.get("like") } : { q: h.get("q") || "" };
+  $("q").value = query.q || ""; closeView(); load();
+}
+$("search").onsubmit = e => { e.preventDefault(); go({ q: $("q").value.trim() }) };
+$("q").addEventListener("search", () => { if (!$("q").value) go({ q: "" }) });
+window.onpopstate = fromHash;
+
+// --- viewer
+async function openAt(i) {
+  if (i < 0 || i >= photos.length) return;
+  if ($("view").hidden) returnTo = document.activeElement;
+  at = i; const p = photos[i];
+  $("view").hidden = false; document.body.style.overflow = "hidden"; $("vclose").focus();
+  $("big").src = "/thumb/" + p.id; $("big").alt = p.name;
+  const full = new Image(); full.onload = () => { if (photos[at] === p) $("big").src = full.src };
+  full.onerror = () => { if (photos[at] === p) fail("Nie mogę otworzyć pełnego zdjęcia. Widzisz miniaturę.") };
+  full.src = "/photo/" + p.id;
+  $("prev").hidden = i === 0; $("next").hidden = i === photos.length - 1;
+  $("vname").textContent = p.name; $("vinfo").replaceChildren(); $("vtext").hidden = true; $("verr").hidden = true; $("vshow").hidden = true;
+  try {
+    const d = await api("/api/photo/" + p.id);
+    if (photos[at] !== p) return;
+    const info = [["Data", day(d.taken) + (d.from === "file" ? " (data pliku)" : "")], ["Folder", d.source + (d.path.includes("/") ? " / " + d.path.slice(0, d.path.lastIndexOf("/")) : "")], ["Rozmiar", `${d.w} × ${d.h}, ${d.size < 1e6 ? Math.ceil(d.size / 1e3) + " KB" : (d.size / 1e6).toLocaleString("pl-PL", { maximumFractionDigits: 1 }) + " MB"}`]];
+    for (const [k, v] of info) $("vinfo").append(el("dt", { textContent: k }), el("dd", { textContent: v }));
+    if (d.link) $("vinfo").append(el("dd", {}, el("a", { href: d.link, target: "_blank", rel: "noreferrer", textContent: "Otwórz w Nextcloud" })));
+    $("vshow").hidden = !d.local; $("vtext").hidden = !d.ocr; $("vocr").textContent = d.ocr || "";
+  } catch (e) { fail(e.message) }
+}
+function fail(text) { $("verr").textContent = text; $("verr").hidden = false }
+function closeView() { if ($("view").hidden) return; $("view").hidden = true; document.body.style.overflow = ""; at = -1; $("big").removeAttribute("src"); returnTo?.focus?.() }
+$("prev").onclick = () => openAt(at - 1); $("next").onclick = () => openAt(at + 1); $("vclose").onclick = closeView;
+$("vshow").onclick = () => api(`/api/photo/${photos[at].id}/show`, "POST").catch(e => fail(e.message));
+$("vlike").onclick = () => { const id = photos[at].id; closeView(); $("q").value = ""; go({ like: id }) };
+$("vcopy").onclick = async () => { await navigator.clipboard.writeText($("vocr").textContent); $("vcopy").textContent = "Skopiowano"; setTimeout(() => $("vcopy").textContent = "Kopiuj tekst", 1500) };
+document.addEventListener("keydown", e => {
+  if ($("view").hidden) { if (e.key === "/" && !/INPUT/.test(document.activeElement.tagName) && !$("sources").open) { e.preventDefault(); $("q").focus() } return }
+  if (e.key === "Escape") closeView(); else if (e.key === "ArrowLeft") openAt(at - 1); else if (e.key === "ArrowRight") openAt(at + 1);
+  else if (e.key === "Tab") { const f = [...$("view").querySelectorAll("button,a")].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus() }
+});
+
+// --- library
+const showError = t => { $("serr").textContent = t; $("serr").hidden = !t };
+async function add(body) {
+  showError("");
+  try { await api("/api/sources", "POST", body); $("nc").hidden = true; $("nc").reset(); await refresh(); return true }
+  catch (e) { showError(e.message); return false }
+}
+async function pick() {
+  $("pick").disabled = true;
+  try { const { path } = await api("/api/pick", "POST"); if (path) await add({ path }) } catch (e) { showError(e.message) }
+  $("pick").disabled = false;
+}
+$("library").onclick = () => { showError(""); $("sources").showModal() };
+$("close").onclick = () => $("sources").close();
+$("pick").onclick = pick;
+$("cloud").onclick = () => { $("nc").hidden = !$("nc").hidden };
+$("nc").onsubmit = async e => { e.preventDefault(); const b = $("nc").querySelector("button"); b.disabled = true; await add({ kind: "nextcloud", ...Object.fromEntries(new FormData($("nc"))) }); b.disabled = false };
+$("rescan").onclick = () => api("/api/scan", "POST").then(refresh, e => showError(e.message));
+$("quit").onclick = async () => { try { await api("/api/quit", "POST") } catch {} document.body.replaceChildren(el("div", { className: "box" }, el("h1", { textContent: "Program wyłączony" }), el("p", { textContent: "Możesz zamknąć tę kartę." }))); clearTimeout(timer) };
+
+function drawSources() {
+  $("list").replaceChildren(...state.sources.map(s => {
+    const info = `${pics(s.total)}` + (s.errors ? `, nie dało się otworzyć: ${s.errors}` : "");
+    const b = el("button", { textContent: "Usuń", onclick: async () => {
+      if (b.dataset.sure) { await api("/api/sources/" + s.id, "DELETE").catch(e => showError(e.message)); await refresh(); load() }
+      else { b.dataset.sure = 1; b.textContent = "Na pewno?"; b.title = "Usuwa tylko z wyszukiwarki. Zdjęcia zostają na miejscu." } } });
+    return el("div", { className: "source" }, el("div", {}, s.name, el("small", { textContent: info }), ...(s.problem ? [el("small", { className: "bad", textContent: "Problem: " + s.problem })] : [])), b);
+  }));
+  if (!state.sources.length) $("list").append(el("p", { className: "hint", textContent: "Nie ma jeszcze żadnego folderu." }));
+}
+function welcome() {
+  const adders = state.suggestions.map(p => el("button", { textContent: p, onclick: () => add({ path: p }).then(ok => ok || $("sources").showModal()) }));
+  $("status").textContent = "";
+  $("results").replaceChildren(el("div", { className: "box" }, el("h1", { textContent: "Wybierz, gdzie masz zdjęcia" }),
+    el("p", { textContent: "Program obejrzy je na tym komputerze i niczego nie wyśle do internetu. Potem wpisujesz, czego szukasz." }),
+    el("div", { className: "examples" }, ...adders), el("div", { className: "row" }, el("button", { className: "main", textContent: "Wybierz folder…", onclick: () => { $("sources").showModal(); pick() } }), el("button", { textContent: "Dodaj Nextcloud…", onclick: () => { $("sources").showModal(); $("nc").hidden = false } }))));
+}
+let timer, sourcesKey = "";
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    state = await api("/api/state");
+    const names = { scan: "Szukam nowych zdjęć…", see: "Oglądam zdjęcia", read: "Czytam tekst na zdjęciach (szukać możesz już teraz)" };
+    const busy = state.stage && (state.stage === "scan" ? !state.sources.some(s => s.seen) : state.todo > 0), broken = state.sources.filter(s => s.problem);
+    $("work").hidden = !(busy || state.problem || broken.length);
+    $("work").replaceChildren(...(busy ? [...(state.todo && state.stage !== "scan" ? [el("progress", { max: state.todo, value: state.done })] : []), names[state.stage] + (state.stage !== "scan" ? `: ${number(state.done)} z ${number(state.todo)}` : "")] : []),
+      ...(state.problem ? [el("span", { className: "bad", textContent: " " + state.problem })] : []), ...(broken.length ? [el("span", { className: "bad", textContent: ` ${broken[0].name}: ${broken[0].problem}. Szukam w tym, co już znam.` })] : []));
+    const key = JSON.stringify(state.sources); if (key !== sourcesKey) { sourcesKey = key; drawSources() }
+    const seen = state.sources.reduce((a, s) => a + s.seen, 0);
+    if (!state.sources.length) welcome();
+    else if (seen !== seenBefore && photos.length <= 80 && $("view").hidden) load();  // new photos appear by themselves
+    seenBefore = seen;
+  } catch (e) { $("work").hidden = false; $("work").textContent = e.message }
+  timer = setTimeout(refresh, state?.stage ? 1200 : 5000);
+}
+fromHash(); refresh();
+</script>
+</body>
+</html>

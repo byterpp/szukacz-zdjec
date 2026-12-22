@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+# models, test photos, and the index with thumbnails of private photos
+models/
+testdata/
+dane/
